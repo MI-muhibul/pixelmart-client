@@ -41,6 +41,7 @@ interface ProductDetailPayload {
 
 export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
+  const productId = params?.id;
   const router = useRouter();
   const { user } = useAuth();
   const { addItem, hasItem } = useCart();
@@ -56,11 +57,11 @@ export default function ProductDetailsPage() {
   const [submittingReview, setSubmittingReview] = useState(false);
 
   const loadProduct = useCallback(async () => {
-    if (!params?.id) return;
+    if (!productId) return;
     try {
       setLoading(true);
       const res = await apiFetch<{ success: boolean; data: ProductDetailPayload }>(
-        `/api/products/${params.id}`,
+        `/api/products/${productId}`,
       );
       setData(res.data);
       setActiveImage(res.data.product.thumbnail);
@@ -69,7 +70,7 @@ export default function ProductDetailsPage() {
     } finally {
       setLoading(false);
     }
-  }, [params?.id]);
+  }, [productId]);
 
   useEffect(() => {
     void loadProduct();
