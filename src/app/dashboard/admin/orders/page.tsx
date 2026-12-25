@@ -100,7 +100,9 @@ export default function AdminOrdersPage() {
               <tbody className="divide-y divide-border">
                 {orders.map((order) => (
                   <tr key={order._id} className="hover:bg-background/60">
-                    <td className="px-4 py-3 font-mono text-xs">{order._id.slice(-8)}</td>
+                    <td className="px-4 py-3 font-mono text-xs" title={order._id}>
+                      {order._id.slice(-8)}
+                    </td>
                     <td className="px-4 py-3">
                       <p className="font-medium">{order.buyerName}</p>
                       <p className="text-xs text-muted-foreground">{order.buyerEmail}</p>

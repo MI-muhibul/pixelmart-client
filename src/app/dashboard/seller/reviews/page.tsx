@@ -3,10 +3,12 @@
 import { useEffect, useState } from "react";
 import { Star } from "lucide-react";
 import { DashboardShell } from "@/components/DashboardShell";
+import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 import type { Product, ReviewItem } from "@/types/marketplace";
 
 export default function SellerReviewsPage() {
+  const { user, isLoading } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [reviews, setReviews] = useState<ReviewItem[]>([]);
   const [productId, setProductId] = useState("");
@@ -14,12 +16,14 @@ export default function SellerReviewsPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (isLoading || user?.role !== "seller") return;
     apiFetch<{ success: boolean; data: Product[] }>("/api/products/seller/mine")
       .then((res) => setProducts(res.data))
       .catch(() => {});
-  }, []);
+  }, [isLoading, user?.role]);
 
   useEffect(() => {
+    if (isLoading || user?.role !== "seller") return;
     setLoading(true);
     const params = new URLSearchParams();
     if (productId) params.set("productId", productId);
@@ -31,7 +35,7 @@ export default function SellerReviewsPage() {
       .then((res) => setReviews(res.data))
       .catch(() => setReviews([]))
       .finally(() => setLoading(false));
-  }, [productId, rating]);
+  }, [isLoading, user?.role, productId, rating]);
 
   return (
     <DashboardShell

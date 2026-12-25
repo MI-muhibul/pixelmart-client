@@ -32,6 +32,7 @@ function ExploreContent() {
   const sellerId = searchParams.get("sellerId") ?? "";
   const sort = searchParams.get("sort") ?? "recent";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
+  const limit = Math.min(24, Math.max(1, Number(searchParams.get("limit") ?? "12") || 12));
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -87,7 +88,7 @@ function ExploreContent() {
     if (sellerId) params.set("sellerId", sellerId);
     if (sort) params.set("sort", sort);
     params.set("page", String(page));
-    params.set("limit", "12");
+    params.set("limit", String(limit));
 
     apiFetch<{ success: boolean; data: Product[]; meta: PaginationMeta }>(
       `/api/products?${params.toString()}`,
@@ -108,7 +109,7 @@ function ExploreContent() {
     return () => {
       active = false;
     };
-  }, [q, category, minPrice, maxPrice, rating, fileType, sellerId, sort, page]);
+  }, [q, category, minPrice, maxPrice, rating, fileType, sellerId, sort, page, limit]);
 
   function resetAll() {
     router.replace("/explore");

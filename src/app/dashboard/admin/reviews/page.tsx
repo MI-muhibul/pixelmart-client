@@ -61,27 +61,27 @@ export default function AdminReviewsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-border bg-background text-xs uppercase text-muted-foreground">
                 <tr>
-                  <th className="px-4 py-3">Reviewer</th>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3">Rating</th>
-                  <th className="px-4 py-3">Comment</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Moderation</th>
+                  <th className="px-3 py-3">Reviewer</th>
+                  <th className="px-3 py-3">Product</th>
+                  <th className="px-3 py-3">Rating</th>
+                  <th className="px-3 py-3">Comment</th>
+                  <th className="px-3 py-3">Date</th>
+                  <th className="px-3 py-3">Moderation</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {reviews.map((rev) => (
                   <tr key={rev._id} className="hover:bg-background/60">
-                    <td className="px-4 py-3 font-medium">{rev.buyerName}</td>
-                    <td className="px-4 py-3 text-xs">{rev.productName || "—"}</td>
-                    <td className="px-4 py-3 font-mono">{rev.rating}★</td>
-                    <td className="px-4 py-3 max-w-xs truncate text-xs text-muted-foreground">
+                    <td className="px-3 py-3 font-medium">{rev.buyerName}</td>
+                    <td className="px-3 py-3 text-xs">{rev.productName || "—"}</td>
+                    <td className="px-3 py-3 font-mono">{rev.rating}★</td>
+                    <td className="px-3 py-3 max-w-[180px] truncate text-xs text-muted-foreground">
                       {rev.comment}
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                    <td className="px-3 py-3 text-xs text-muted-foreground">
                       {new Date(rev.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-3 py-3">
                       <div className="flex items-center gap-2">
                         <input
                           type="text"
@@ -90,7 +90,7 @@ export default function AdminReviewsPage() {
                             setReasons((prev) => ({ ...prev, [rev._id]: e.target.value }))
                           }
                           placeholder="Moderation reason..."
-                          className="w-40 rounded border border-border bg-background px-2 py-1 text-xs outline-none"
+                          className="w-32 rounded border border-border bg-background px-2 py-1 text-xs outline-none"
                         />
                         <button
                           type="button"
