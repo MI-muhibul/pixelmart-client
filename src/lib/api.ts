@@ -1,9 +1,37 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
+const TOKEN_STORAGE_KEY = "pixelmart_auth_token";
 
 let activeBearerToken: string | null = null;
 
+export function getStoredAuthToken(): string | null {
+  if (activeBearerToken) return activeBearerToken;
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (stored) {
+        activeBearerToken = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
+  return null;
+}
+
 export function setAuthToken(token: string | null): void {
   activeBearerToken = token;
+  if (typeof window !== "undefined") {
+    try {
+      if (token) {
+        window.localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors.
+    }
+  }
 }
 
 export class ApiError extends Error {
@@ -29,7 +57,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     mergedHeaders.set("Content-Type", "application/json");
   }
 
-  const resolvedToken = token ?? activeBearerToken;
+  const resolvedToken = token ?? getStoredAuthToken();
   if (resolvedToken) {
     mergedHeaders.set("Authorization", `Bearer ${resolvedToken}`);
   }

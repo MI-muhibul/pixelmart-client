@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch, setAuthToken } from "@/lib/api";
+import { apiFetch, getStoredAuthToken, setAuthToken } from "@/lib/api";
 import { authClient, type UserRole, type UserStatus } from "@/lib/auth-client";
 
 export interface AuthenticatedUser {
@@ -47,6 +47,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
   const [profile, setProfile] = useState<AuthenticatedUser | null>(null);
   const [profileLoading, setProfileLoading] = useState<boolean>(false);
+  const [bootstrapped, setBootstrapped] = useState<boolean>(false);
 
   const refreshUser = useCallback(async (): Promise<AuthenticatedUser | null> => {
     try {
@@ -66,16 +67,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     } finally {
       setProfileLoading(false);
+      setBootstrapped(true);
     }
   }, []);
 
   useEffect(() => {
     if (isPending) return;
 
-    if (!session?.user) {
-      setAuthToken(null);
+    const hasStoredToken = Boolean(getStoredAuthToken());
+    if (!session?.user && !hasStoredToken) {
       setProfile(null);
       setProfileLoading(false);
+      setBootstrapped(true);
       return;
     }
 
@@ -83,12 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [isPending, session?.user, refreshUser]);
 
   const signOut = useCallback(async () => {
-    await authClient.signOut();
+    await authClient.signOut().catch(() => null);
     setAuthToken(null);
     setProfile(null);
   }, []);
 
-  const isLoading = isPending || (Boolean(session?.user) && profileLoading && !profile);
+  const isLoading = isPending || !bootstrapped || profileLoading;
 
   const value = useMemo<AuthContextValue>(
     () => ({
