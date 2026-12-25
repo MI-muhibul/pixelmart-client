@@ -43,7 +43,7 @@ export default function ProductDetailsPage() {
   const params = useParams<{ id: string }>();
   const productId = params?.id;
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isLoading: authLoading } = useAuth();
   const { addItem, hasItem } = useCart();
 
   const [data, setData] = useState<ProductDetailPayload | null>(null);
@@ -77,6 +77,7 @@ export default function ProductDetailsPage() {
   }, [loadProduct]);
 
   function requireBuyerAuth(): boolean {
+    if (authLoading) return false;
     if (!user) {
       toast.info("Please sign in to purchase digital products.");
       router.push(`/login?callbackUrl=${encodeURIComponent(`/products/${params.id}`)}`);
@@ -312,7 +313,8 @@ export default function ProductDetailsPage() {
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover transition-colors cursor-pointer"
+                disabled={authLoading}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <ShoppingBag className="h-4 w-4" />
                 Buy Now
@@ -320,7 +322,8 @@ export default function ProductDetailsPage() {
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
+                disabled={authLoading}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-5 py-3 text-sm font-semibold text-foreground hover:bg-surface-muted disabled:opacity-60 transition-colors cursor-pointer"
               >
                 <ShoppingCart className="h-4 w-4" />
                 {alreadyInCart ? "In Cart" : "Add to Cart"}

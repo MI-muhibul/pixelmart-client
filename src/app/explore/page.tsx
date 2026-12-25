@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Filter, PackageSearch, RotateCcw } from "lucide-react";
+import { Filter, PackageSearch, RotateCcw, X } from "lucide-react";
 import { AiRecommender } from "@/components/AiRecommender";
 import { Pagination } from "@/components/Pagination";
 import { ProductCard } from "@/components/ProductCard";
@@ -29,6 +29,7 @@ function ExploreContent() {
   const maxPrice = searchParams.get("maxPrice") ?? "";
   const rating = searchParams.get("rating") ?? "";
   const fileType = searchParams.get("fileType") ?? "";
+  const sellerId = searchParams.get("sellerId") ?? "";
   const sort = searchParams.get("sort") ?? "recent";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
 
@@ -83,6 +84,7 @@ function ExploreContent() {
     if (maxPrice) params.set("maxPrice", maxPrice);
     if (rating) params.set("rating", rating);
     if (fileType) params.set("fileType", fileType);
+    if (sellerId) params.set("sellerId", sellerId);
     if (sort) params.set("sort", sort);
     params.set("page", String(page));
     params.set("limit", "12");
@@ -106,7 +108,7 @@ function ExploreContent() {
     return () => {
       active = false;
     };
-  }, [q, category, minPrice, maxPrice, rating, fileType, sort, page]);
+  }, [q, category, minPrice, maxPrice, rating, fileType, sellerId, sort, page]);
 
   function resetAll() {
     router.replace("/explore");
@@ -251,6 +253,22 @@ function ExploreContent() {
 
         {/* Results Grid */}
         <div className="lg:col-span-9 space-y-8">
+          {sellerId && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 px-4 py-2.5 text-sm">
+              <span className="font-medium text-foreground">
+                {products[0]?.sellerName ? `Creator: ${products[0].sellerName}` : "Filtered by Creator"}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateParams({ sellerId: null })}
+                aria-label="Clear creator filter"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-surface hover:text-foreground transition-colors cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+                Clear
+              </button>
+            </div>
+          )}
           {loading ? (
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, idx) => (
