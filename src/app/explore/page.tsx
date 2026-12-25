@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Filter, PackageSearch, RotateCcw } from "lucide-react";
+import { AiRecommender } from "@/components/AiRecommender";
 import { Pagination } from "@/components/Pagination";
 import { ProductCard } from "@/components/ProductCard";
 import { PublicShell } from "@/components/PublicShell";
@@ -143,6 +144,10 @@ function ExploreContent() {
             <option value="price_desc">Price: High to Low</option>
           </select>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <AiRecommender />
       </div>
 
       <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">

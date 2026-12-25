@@ -18,6 +18,7 @@ import {
   TrendingUp,
   Wallet,
 } from "lucide-react";
+import { AiRecommender } from "@/components/AiRecommender";
 import { ProductCard } from "@/components/ProductCard";
 import { SearchBar } from "@/components/SearchBar";
 import { apiFetch } from "@/lib/api";
@@ -272,6 +273,11 @@ export function HomeClient() {
             ))}
           </div>
         )}
+      </motion.section>
+
+      {/* AI Product Finder */}
+      <motion.section {...sectionReveal} className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <AiRecommender />
       </motion.section>
 
       {/* Featured Creators */}
