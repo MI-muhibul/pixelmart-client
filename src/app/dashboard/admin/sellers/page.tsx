@@ -22,20 +22,39 @@ interface Applicant {
   };
 }
 
+interface VerificationRequest {
+  id: string;
+  name: string;
+  email: string;
+  sellerVerification: {
+    portfolioProof: string;
+    notes?: string;
+    status: "pending" | "approved" | "rejected";
+    rejectionReason?: string | null;
+  };
+}
+
 export default function AdminSellersPage() {
   const [applicants, setApplicants] = useState<Applicant[]>([]);
+  const [verifications, setVerifications] = useState<VerificationRequest[]>([]);
   const [loading, setLoading] = useState(true);
   const [reasons, setReasons] = useState<Record<string, string>>({});
+  const [verifyReasons, setVerifyReasons] = useState<Record<string, string>>({});
 
   async function loadApplicants() {
     try {
       setLoading(true);
-      const res = await apiFetch<{ success: boolean; data: Applicant[] }>(
-        "/api/admin/seller-applications",
-      );
-      setApplicants(res.data);
+      const [appRes, verRes] = await Promise.all([
+        apiFetch<{ success: boolean; data: Applicant[] }>("/api/admin/seller-applications"),
+        apiFetch<{ success: boolean; data: VerificationRequest[] }>(
+          "/api/admin/seller-verifications",
+        ),
+      ]);
+      setApplicants(appRes.data);
+      setVerifications(verRes.data);
     } catch {
       setApplicants([]);
+      setVerifications([]);
     } finally {
       setLoading(false);
     }
@@ -58,6 +77,24 @@ export default function AdminSellersPage() {
         action === "approve"
           ? "Seller approved! User role upgraded to seller."
           : "Application rejected.",
+      );
+      await loadApplicants();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Action failed.");
+    }
+  }
+
+  async function handleVerificationAction(id: string, action: "approve" | "reject") {
+    try {
+      await apiFetch(`/api/admin/seller-verifications/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          action,
+          ...(action === "reject" ? { reason: verifyReasons[id] ?? "" } : {}),
+        }),
+      });
+      toast.success(
+        action === "approve" ? "Seller verified!" : "Verification request rejected.",
       );
       await loadApplicants();
     } catch (err) {
@@ -155,6 +192,65 @@ export default function AdminSellersPage() {
           ))}
         </div>
       )}
+
+      {/* Seller Verification Requests */}
+      <div className="mt-10 space-y-4">
+        <h2 className="text-lg font-semibold text-foreground">
+          Seller Verification Badge Requests ({verifications.length})
+        </h2>
+        {verifications.length === 0 ? (
+          <div className="rounded-2xl border border-border bg-surface p-6 text-sm text-muted-foreground">
+            No verification badge requests yet.
+          </div>
+        ) : (
+          verifications.map((reqItem) => (
+            <div
+              key={reqItem.id}
+              className="rounded-2xl border border-border bg-surface p-5 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm font-semibold">{reqItem.name}</p>
+                  <p className="text-xs text-muted-foreground">{reqItem.email}</p>
+                </div>
+                <span className="rounded bg-surface-muted px-2 py-0.5 font-mono text-xs uppercase">
+                  {reqItem.sellerVerification.status}
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Proof: <strong className="text-foreground">{reqItem.sellerVerification.portfolioProof}</strong>
+              </p>
+              {reqItem.sellerVerification.status === "pending" && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => handleVerificationAction(reqItem.id, "approve")}
+                    className="inline-flex items-center gap-1 rounded-lg bg-success px-3.5 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                  >
+                    <Check className="h-3.5 w-3.5" /> Approve Badge
+                  </button>
+                  <input
+                    type="text"
+                    value={verifyReasons[reqItem.id] ?? ""}
+                    onChange={(e) =>
+                      setVerifyReasons((prev) => ({ ...prev, [reqItem.id]: e.target.value }))
+                    }
+                    placeholder="Rejection reason..."
+                    className="flex-1 min-w-[200px] rounded-lg border border-border bg-background px-3 py-1.5 text-xs outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleVerificationAction(reqItem.id, "reject")}
+                    className="inline-flex items-center gap-1 rounded-lg border border-danger/40 px-3.5 py-1.5 text-xs font-semibold text-danger cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" /> Reject
+                  </button>
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
     </DashboardShell>
   );
 }
