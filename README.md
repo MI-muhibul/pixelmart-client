@@ -2,7 +2,8 @@
 
 Multi-vendor digital product marketplace built with **Next.js (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Recharts**, and **Better Auth**.
 
-- **Live Site URL:** `https://pixelmart-client.vercel.app` *(update after deployment)*
+- **Live Site URL:** https://pixelmart-client-umber.vercel.app
+- **Live API URL:** https://pixelmart-server-cyan.vercel.app
 - **Server Repository:** https://github.com/MI-muhibul/pixelmart-server
 
 ## Key Features
