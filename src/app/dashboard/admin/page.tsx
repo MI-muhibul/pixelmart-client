@@ -23,6 +23,7 @@ import {
   YAxis,
 } from "recharts";
 import { DashboardShell } from "@/components/DashboardShell";
+import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 
@@ -42,15 +43,17 @@ interface AdminStats {
 const PIE_COLORS = ["#E04F26", "#111315", "#0F8A5F", "#5A5D62", "#D97706", "#2563EB"];
 
 export default function AdminOverviewPage() {
+  const { user } = useAuth();
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (user?.role !== "admin") return;
     apiFetch<{ success: boolean; data: AdminStats }>("/api/stats/admin")
       .then((res) => setStats(res.data))
       .catch(() => setStats(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.role]);
 
   const kpis = [
     { label: "Total Users", value: stats?.totalUsers ?? 0, icon: Users },

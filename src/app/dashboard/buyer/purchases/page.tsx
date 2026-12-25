@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Download, Eye, X } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getStoredAuthToken } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 
 interface OrderItem {
@@ -39,9 +39,40 @@ export default function BuyerPurchasesPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  function handleDownload(orderId: string, productId: string) {
-    toast.info("Preparing your secure download...");
-    window.open(`${API_BASE}/api/orders/${orderId}/download/${productId}`, "_blank");
+  async function handleDownload(orderId: string, productId: string, productName: string) {
+    try {
+      toast.info("Preparing your secure download...");
+      const headers = new Headers();
+      const token = getStoredAuthToken();
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+
+      const res = await fetch(`${API_BASE}/api/orders/${orderId}/download/${productId}`, {
+        headers,
+        credentials: "include",
+      });
+      if (!res.ok) {
+        throw new Error(`Download failed (${res.status})`);
+      }
+
+      const blob = await res.blob();
+      const disposition = res.headers.get("content-disposition") ?? "";
+      const match = /filename="?([^"]+)"?/i.exec(disposition);
+      const filename =
+        match?.[1] ??
+        `${productName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-asset`;
+
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success("Download started.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not download asset.");
+    }
   }
 
   return (
@@ -149,7 +180,7 @@ export default function BuyerPurchasesPage() {
                 {selectedOrder.paymentStatus === "paid" && (
                   <button
                     type="button"
-                    onClick={() => handleDownload(selectedOrder._id, item.productId)}
+                    onClick={() => handleDownload(selectedOrder._id, item.productId, item.productName)}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground hover:bg-accent-hover cursor-pointer"
                   >
                     <Download className="h-3.5 w-3.5" />

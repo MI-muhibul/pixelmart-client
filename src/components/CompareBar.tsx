@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Scale, X } from "lucide-react";
 import { useCompare } from "@/context/CompareContext";
 
 export function CompareBar() {
+  const pathname = usePathname();
   const { compareItems, removeCompare, clearCompare } = useCompare();
 
-  if (compareItems.length === 0) return null;
+  if (compareItems.length === 0 || pathname === "/compare") return null;
 
   return (
     <div className="fixed bottom-4 left-1/2 z-40 w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 rounded-2xl border border-border bg-foreground px-4 py-3 text-background shadow-lg">

@@ -21,6 +21,7 @@ import {
   YAxis,
 } from "recharts";
 import { DashboardShell } from "@/components/DashboardShell";
+import { useAuth } from "@/context/AuthContext";
 import { apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import type { Product } from "@/types/marketplace";
@@ -40,15 +41,17 @@ interface SellerStats {
 }
 
 export default function SellerOverviewPage() {
+  const { user } = useAuth();
   const [stats, setStats] = useState<SellerStats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (user?.role !== "seller") return;
     apiFetch<{ success: boolean; data: SellerStats }>("/api/stats/seller")
       .then((res) => setStats(res.data))
       .catch(() => setStats(null))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.role]);
 
   const kpis = [
     { label: "Total Products", value: stats?.totalProducts ?? 0, icon: Package },

@@ -46,7 +46,7 @@ export default function RootLayout({
           <CartProvider>
             <CompareProvider>
               {children}
-              <Toaster richColors position="top-right" closeButton />
+              <Toaster richColors position="bottom-right" closeButton />
             </CompareProvider>
           </CartProvider>
         </AuthProvider>

@@ -53,8 +53,11 @@ function CheckoutContent() {
         {items.length > 0 && (
           <button
             type="button"
-            onClick={clearCart}
-            className="text-xs font-medium text-muted-foreground hover:text-danger cursor-pointer"
+            onClick={() => {
+              clearCart();
+              toast.success("Cart cleared.");
+            }}
+            className="rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-danger hover:border-danger/40 cursor-pointer"
           >
             Clear Cart
           </button>
