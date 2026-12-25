@@ -1,5 +1,11 @@
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
+let activeBearerToken: string | null = null;
+
+export function setAuthToken(token: string | null): void {
+  activeBearerToken = token;
+}
+
 export class ApiError extends Error {
   public readonly status: number;
   public readonly details?: unknown;
@@ -22,8 +28,10 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   if (!mergedHeaders.has("Content-Type") && !(rest.body instanceof FormData)) {
     mergedHeaders.set("Content-Type", "application/json");
   }
-  if (token) {
-    mergedHeaders.set("Authorization", `Bearer ${token}`);
+
+  const resolvedToken = token ?? activeBearerToken;
+  if (resolvedToken) {
+    mergedHeaders.set("Authorization", `Bearer ${resolvedToken}`);
   }
 
   const response = await fetch(`${API_BASE_URL}${path}`, {

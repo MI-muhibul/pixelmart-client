@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, setAuthToken } from "@/lib/api";
 import { authClient, type UserRole, type UserStatus } from "@/lib/auth-client";
 
 export interface AuthenticatedUser {
@@ -51,12 +51,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshUser = useCallback(async (): Promise<AuthenticatedUser | null> => {
     try {
       setProfileLoading(true);
+      const tokenRes = await authClient.token().catch(() => null);
+      if (tokenRes?.data?.token) {
+        setAuthToken(tokenRes.data.token);
+      }
       const res = await apiFetch<{ success: boolean; data: AuthenticatedUser }>(
         "/api/users/me",
       );
       setProfile(res.data);
       return res.data;
     } catch {
+      setAuthToken(null);
       setProfile(null);
       return null;
     } finally {
@@ -68,6 +73,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isPending) return;
 
     if (!session?.user) {
+      setAuthToken(null);
       setProfile(null);
       setProfileLoading(false);
       return;
@@ -78,6 +84,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     await authClient.signOut();
+    setAuthToken(null);
     setProfile(null);
   }, []);
 
