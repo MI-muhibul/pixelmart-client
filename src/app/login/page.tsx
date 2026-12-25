@@ -64,10 +64,18 @@ function LoginForm() {
     try {
       setGoogleLoading(true);
       const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? window.location.origin;
-      await authClient.signIn.social({
+      const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: `${appUrl}${safeCallback ?? "/dashboard/buyer"}`,
+        errorCallbackURL: `${appUrl}/login`,
       });
+      if (error) {
+        toast.error(
+          error.message ||
+            "Google sign-in is not configured yet. Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET on the server.",
+        );
+        setGoogleLoading(false);
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Google login failed.");
       setGoogleLoading(false);
