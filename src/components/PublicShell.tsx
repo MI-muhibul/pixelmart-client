@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CompareBar } from "@/components/CompareBar";
 import { Footer } from "@/components/Footer";
 import { Navbar } from "@/components/Navbar";
 
@@ -7,6 +8,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
       <main className="flex-1">{children}</main>
+      <CompareBar />
       <Footer />
     </div>
   );

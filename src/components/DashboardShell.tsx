@@ -8,6 +8,7 @@ import {
   ClipboardList,
   CreditCard,
   ExternalLink,
+  Heart,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -38,6 +39,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
   buyer: [
     { href: "/dashboard/buyer", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/buyer/purchases", label: "My Purchases", icon: ShoppingBag },
+    { href: "/dashboard/buyer/wishlist", label: "Wishlist", icon: Heart },
     { href: "/dashboard/buyer/reviews", label: "My Reviews", icon: MessageSquare },
     { href: "/dashboard/buyer/profile", label: "Profile", icon: UserCog },
   ],

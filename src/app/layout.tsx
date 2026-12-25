@@ -3,6 +3,7 @@ import { Instrument_Serif, JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/g
 import { Toaster } from "sonner";
 import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { CompareProvider } from "@/context/CompareContext";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -43,8 +44,10 @@ export default function RootLayout({
       <body className="min-h-full flex flex-col bg-background text-foreground">
         <AuthProvider>
           <CartProvider>
-            {children}
-            <Toaster richColors position="top-right" closeButton />
+            <CompareProvider>
+              {children}
+              <Toaster richColors position="top-right" closeButton />
+            </CompareProvider>
           </CartProvider>
         </AuthProvider>
       </body>
