@@ -12,16 +12,22 @@ import { formatPrice } from "@/lib/utils";
 
 function CheckoutContent() {
   const { items, subtotal, discountTotal, finalAmount, removeItem, clearCart } = useCart();
+  const [gateway, setGateway] = useState<"stripe" | "sslcommerz">("stripe");
   const [paying, setPaying] = useState(false);
 
   async function handleCheckout() {
     if (items.length === 0) return;
     try {
       setPaying(true);
+      const endpoint =
+        gateway === "sslcommerz"
+          ? "/api/payments/sslcommerz/init"
+          : "/api/payments/create-checkout-session";
+
       const res = await apiFetch<{
         success: boolean;
-        data: { orderId: string; sessionId: string; url: string };
-      }>("/api/payments/create-checkout-session", {
+        data: { orderId: string; url: string };
+      }>(endpoint, {
         method: "POST",
         body: JSON.stringify({ productIds: items.map((i) => i.productId) }),
       });
@@ -153,6 +159,36 @@ function CheckoutContent() {
               </div>
             </dl>
 
+            <div className="space-y-2">
+              <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Payment Gateway
+              </span>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setGateway("stripe")}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    gateway === "stripe"
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border bg-background text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  Stripe (Card)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setGateway("sslcommerz")}
+                  className={`rounded-lg border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                    gateway === "sslcommerz"
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border bg-background text-foreground hover:bg-surface-muted"
+                  }`}
+                >
+                  SSLCommerz
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               disabled={paying}
@@ -160,7 +196,7 @@ function CheckoutContent() {
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground hover:bg-accent-hover disabled:opacity-60 transition-colors cursor-pointer"
             >
               {paying ? <Loader2 className="h-4 w-4 animate-spin" /> : <CreditCard className="h-4 w-4" />}
-              Pay Securely with Stripe
+              {gateway === "sslcommerz" ? "Pay Securely with SSLCommerz" : "Pay Securely with Stripe"}
             </button>
             <p className="text-center text-xs text-muted-foreground">
               Instant private downloads unlock immediately after payment verification.

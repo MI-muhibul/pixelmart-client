@@ -21,20 +21,53 @@ interface VerifiedOrderPayload {
 function PaymentSuccessContent() {
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
+  const gateway = searchParams.get("gateway");
+  const orderId = searchParams.get("orderId");
   const { clearCart } = useCart();
 
   const [status, setStatus] = useState<"verifying" | "verified" | "error">("verifying");
-  const [message, setMessage] = useState("Verifying your Stripe payment...");
+  const [message, setMessage] = useState("Verifying your payment...");
   const [verifiedData, setVerifiedData] = useState<VerifiedOrderPayload | null>(null);
 
   useEffect(() => {
+    let active = true;
+
+    if (gateway === "sslcommerz" && orderId) {
+      apiFetch<{
+        success: boolean;
+        data: {
+          order: { _id: string; totalAmount: number; transactionId: string; paymentStatus: string };
+        };
+      }>(`/api/orders/${orderId}`)
+        .then((res) => {
+          if (!active) return;
+          if (res.data.order.paymentStatus !== "paid") {
+            setStatus("error");
+            setMessage("SSLCommerz payment has not been confirmed yet.");
+            return;
+          }
+          setVerifiedData({ order: res.data.order });
+          setStatus("verified");
+          setMessage("Payment confirmed via SSLCommerz! Your digital assets are ready.");
+          clearCart();
+        })
+        .catch((err) => {
+          if (!active) return;
+          setStatus("error");
+          setMessage(err instanceof Error ? err.message : "Could not verify SSLCommerz order.");
+        });
+
+      return () => {
+        active = false;
+      };
+    }
+
     if (!sessionId) {
       setStatus("error");
-      setMessage("Missing Stripe session ID.");
+      setMessage("Missing payment session ID.");
       return;
     }
 
-    let active = true;
     apiFetch<{ success: boolean; data: VerifiedOrderPayload }>("/api/payments/verify", {
       method: "POST",
       body: JSON.stringify({ sessionId }),
@@ -55,7 +88,7 @@ function PaymentSuccessContent() {
     return () => {
       active = false;
     };
-  }, [sessionId, clearCart]);
+  }, [sessionId, gateway, orderId, clearCart]);
 
   return (
     <div className="mx-auto max-w-lg px-4 py-20">
