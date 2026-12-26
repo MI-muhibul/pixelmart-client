@@ -15,6 +15,8 @@ export default function SellerProductsPage() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [editName, setEditName] = useState("");
   const [editPrice, setEditPrice] = useState("");
+  const [editDiscountPrice, setEditDiscountPrice] = useState("");
+  const [editShortDescription, setEditShortDescription] = useState("");
 
   async function loadMine() {
     try {
@@ -35,12 +37,24 @@ export default function SellerProductsPage() {
   async function handleUpdate(e: FormEvent) {
     e.preventDefault();
     if (!editing) return;
+    const parsedPrice = Number(editPrice);
+    const hasDiscount = editDiscountPrice.trim() !== "";
+    const parsedDiscount = hasDiscount ? Number(editDiscountPrice) : null;
+    if (
+      parsedDiscount !== null &&
+      (!Number.isFinite(parsedDiscount) || parsedDiscount <= 0 || parsedDiscount >= parsedPrice)
+    ) {
+      toast.error("Discount price must be greater than 0 and less than the regular price.");
+      return;
+    }
     try {
       await apiFetch(`/api/products/${editing._id}`, {
         method: "PATCH",
         body: JSON.stringify({
           name: editName.trim(),
-          price: Number(editPrice),
+          price: parsedPrice,
+          discountPrice: parsedDiscount,
+          shortDescription: editShortDescription.trim(),
         }),
       });
       toast.success("Product updated (major edits return to Pending for re-approval).");
@@ -88,16 +102,39 @@ export default function SellerProductsPage() {
           <input
             type="text"
             required
+            placeholder="Product name"
             value={editName}
             onChange={(e) => setEditName(e.target.value)}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
           />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              required
+              placeholder="Price"
+              value={editPrice}
+              onChange={(e) => setEditPrice(e.target.value)}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+            />
+            <input
+              type="number"
+              step="0.01"
+              min="0.01"
+              placeholder="Discount price (optional)"
+              value={editDiscountPrice}
+              onChange={(e) => setEditDiscountPrice(e.target.value)}
+              className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+            />
+          </div>
           <input
-            type="number"
-            step="0.01"
+            type="text"
             required
-            value={editPrice}
-            onChange={(e) => setEditPrice(e.target.value)}
+            minLength={10}
+            placeholder="Short description"
+            value={editShortDescription}
+            onChange={(e) => setEditShortDescription(e.target.value)}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
           />
           <div className="flex gap-2">
@@ -190,6 +227,12 @@ export default function SellerProductsPage() {
                             setEditing(prod);
                             setEditName(prod.name);
                             setEditPrice(String(prod.price));
+                            setEditDiscountPrice(
+                              prod.discountPrice !== null && prod.discountPrice !== undefined
+                                ? String(prod.discountPrice)
+                                : "",
+                            );
+                            setEditShortDescription(prod.shortDescription ?? "");
                           }}
                           className="rounded p-1.5 hover:bg-surface-muted cursor-pointer"
                           title="Edit"

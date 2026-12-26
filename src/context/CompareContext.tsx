@@ -4,12 +4,15 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type ReactNode,
 } from "react";
 import { toast } from "sonner";
 import type { Product } from "@/types/marketplace";
+
+const STORAGE_KEY = "pixelmart_compare";
 
 interface CompareContextValue {
   compareItems: Product[];
@@ -23,21 +26,53 @@ const CompareContext = createContext<CompareContextValue | undefined>(undefined)
 
 export function CompareProvider({ children }: { children: ReactNode }) {
   const [compareItems, setCompareItems] = useState<Product[]>([]);
+  const [hydrated, setHydrated] = useState(false);
 
-  const toggleCompare = useCallback((product: Product) => {
-    setCompareItems((prev) => {
-      if (prev.some((p) => p._id === product._id)) {
-        toast.info("Removed from comparison.");
-        return prev.filter((p) => p._id !== product._id);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCompareItems(parsed);
+        }
       }
-      if (prev.length >= 3) {
-        toast.error("You can compare up to 3 products at a time.");
-        return prev;
-      }
-      toast.success("Added to comparison.");
-      return [...prev, product];
-    });
+    } catch {
+      // Ignore malformed compare storage.
+    } finally {
+      setHydrated(true);
+    }
   }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(compareItems));
+    } catch {
+      // Ignore storage quota errors.
+    }
+  }, [compareItems, hydrated]);
+
+  const toggleCompare = useCallback(
+    (product: Product) => {
+      if (compareItems.some((p) => p._id === product._id)) {
+        setCompareItems((prev) => prev.filter((p) => p._id !== product._id));
+        toast.info("Removed from comparison.");
+        return;
+      }
+      if (compareItems.length >= 3) {
+        toast.error("You can compare up to 3 products at a time.");
+        return;
+      }
+      setCompareItems((prev) =>
+        prev.some((p) => p._id === product._id) || prev.length >= 3
+          ? prev
+          : [...prev, product],
+      );
+      toast.success("Added to comparison.");
+    },
+    [compareItems],
+  );
 
   const removeCompare = useCallback((productId: string) => {
     setCompareItems((prev) => prev.filter((p) => p._id !== productId));

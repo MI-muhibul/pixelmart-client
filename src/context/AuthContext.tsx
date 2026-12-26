@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { apiFetch, getStoredAuthToken, setAuthToken } from "@/lib/api";
+import { ApiError, apiFetch, getStoredAuthToken, setAuthToken } from "@/lib/api";
 import { authClient, type UserRole, type UserStatus } from "@/lib/auth-client";
 
 export interface AuthenticatedUser {
@@ -59,8 +59,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       );
       setProfile(res.data);
       return res.data;
-    } catch {
+    } catch (err) {
       setAuthToken(null);
+      if (err instanceof ApiError && err.status === 403) {
+        setProfile({
+          id: "blocked",
+          name: "Blocked Account",
+          email: "",
+          role: "buyer",
+          status: "blocked",
+        } as AuthenticatedUser);
+        return null;
+      }
       setProfile(null);
       return null;
     } finally {

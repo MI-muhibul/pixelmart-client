@@ -1,19 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CreditCard, Loader2, ShoppingBag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicShell } from "@/components/PublicShell";
-import { useCart } from "@/context/CartContext";
-import { apiFetch } from "@/lib/api";
+import { useCart, type CartItem } from "@/context/CartContext";
+import { ApiError, apiFetch } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
+import type { Product } from "@/types/marketplace";
 
 function CheckoutContent() {
   const { items, subtotal, discountTotal, finalAmount, removeItem, clearCart } = useCart();
   const [gateway, setGateway] = useState<"stripe" | "sslcommerz">("stripe");
   const [paying, setPaying] = useState(false);
+  const validatedRef = useRef(false);
+
+  const validateCart = useCallback(
+    async (cartItems: CartItem[]) => {
+      if (cartItems.length === 0) return;
+      const results = await Promise.all(
+        cartItems.map(async (item) => {
+          try {
+            const res = await apiFetch<{ success: boolean; data: Product }>(
+              `/api/products/${item.productId}`,
+            );
+            return res.data?.status === "approved" ? null : item.productId;
+          } catch {
+            return item.productId;
+          }
+        }),
+      );
+      const invalidIds = results.filter((id): id is string => id !== null);
+      if (invalidIds.length > 0) {
+        invalidIds.forEach((id) => removeItem(id));
+        toast.info("Removed unavailable product(s) from your cart.");
+      }
+    },
+    [removeItem],
+  );
+
+  useEffect(() => {
+    if (items.length === 0 || validatedRef.current) return;
+    validatedRef.current = true;
+    void validateCart(items);
+  }, [items, validateCart]);
 
   async function handleCheckout() {
     if (items.length === 0) return;
@@ -38,7 +70,15 @@ function CheckoutContent() {
 
       window.location.href = res.data.url;
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not initiate payment.");
+      const message = err instanceof Error ? err.message : "Could not initiate payment.";
+      toast.error(message);
+      if (
+        err instanceof ApiError &&
+        err.status === 400 &&
+        /unavailable|not approved/i.test(message)
+      ) {
+        void validateCart(items);
+      }
       setPaying(false);
     }
   }
