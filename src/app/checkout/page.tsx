@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CreditCard, Loader2, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowRight, CreditCard, Loader2, ShoppingBag, Tag, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { PublicShell } from "@/components/PublicShell";
@@ -15,7 +15,17 @@ function CheckoutContent() {
   const { items, subtotal, discountTotal, finalAmount, removeItem, clearCart } = useCart();
   const [gateway, setGateway] = useState<"stripe" | "sslcommerz">("stripe");
   const [paying, setPaying] = useState(false);
+  const [couponInput, setCouponInput] = useState("");
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
+  const [appliedCoupon, setAppliedCoupon] = useState<{
+    code: string;
+    couponDiscount: number;
+  } | null>(null);
   const validatedRef = useRef(false);
+
+  const effectiveFinalAmount = Number(
+    Math.max(0, finalAmount - (appliedCoupon?.couponDiscount ?? 0)).toFixed(2),
+  );
 
   const validateCart = useCallback(
     async (cartItems: CartItem[]) => {
@@ -23,10 +33,13 @@ function CheckoutContent() {
       const results = await Promise.all(
         cartItems.map(async (item) => {
           try {
-            const res = await apiFetch<{ success: boolean; data: Product }>(
-              `/api/products/${item.productId}`,
-            );
-            return res.data?.status === "approved" ? null : item.productId;
+            const res = await apiFetch<{
+              success: boolean;
+              data: Product | { product?: Product };
+            }>(`/api/products/${item.productId}`);
+            const status =
+              res.data && "product" in res.data ? res.data.product?.status : (res.data as Product)?.status;
+            return status === "approved" ? null : item.productId;
           } catch {
             return item.productId;
           }
@@ -47,6 +60,30 @@ function CheckoutContent() {
     void validateCart(items);
   }, [items, validateCart]);
 
+  async function handleApplyCoupon() {
+    if (!couponInput.trim() || items.length === 0) return;
+    try {
+      setApplyingCoupon(true);
+      const res = await apiFetch<{
+        success: boolean;
+        data: { code: string; couponDiscount: number };
+      }>("/api/payments/validate-coupon", {
+        method: "POST",
+        body: JSON.stringify({
+          code: couponInput.trim(),
+          productIds: items.map((i) => i.productId),
+        }),
+      });
+      setAppliedCoupon(res.data);
+      toast.success(`Coupon ${res.data.code} applied (-${formatPrice(res.data.couponDiscount)}).`);
+    } catch (err) {
+      setAppliedCoupon(null);
+      toast.error(err instanceof Error ? err.message : "Invalid coupon code.");
+    } finally {
+      setApplyingCoupon(false);
+    }
+  }
+
   async function handleCheckout() {
     if (items.length === 0) return;
     try {
@@ -61,7 +98,10 @@ function CheckoutContent() {
         data: { orderId: string; url: string };
       }>(endpoint, {
         method: "POST",
-        body: JSON.stringify({ productIds: items.map((i) => i.productId) }),
+        body: JSON.stringify({
+          productIds: items.map((i) => i.productId),
+          ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+        }),
       });
 
       if (!res.data.url) {
@@ -196,11 +236,60 @@ function CheckoutContent() {
                   -{formatPrice(discountTotal)}
                 </dd>
               </div>
+              {appliedCoupon && (
+                <div className="flex items-center justify-between">
+                  <dt className="text-muted-foreground">Coupon ({appliedCoupon.code})</dt>
+                  <dd className="font-mono font-medium text-success">
+                    -{formatPrice(appliedCoupon.couponDiscount)}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-center justify-between border-t border-border pt-3 text-base font-bold">
                 <dt className="text-foreground">Final Amount</dt>
-                <dd className="font-mono text-foreground">{formatPrice(finalAmount)}</dd>
+                <dd className="font-mono text-foreground">{formatPrice(effectiveFinalAmount)}</dd>
               </div>
             </dl>
+
+            <div className="space-y-2">
+              <label
+                htmlFor="coupon-code"
+                className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground"
+              >
+                <Tag className="h-3.5 w-3.5 text-accent" />
+                Coupon Code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id="coupon-code"
+                  type="text"
+                  value={couponInput}
+                  onChange={(e) => setCouponInput(e.target.value)}
+                  placeholder="PIXEL15"
+                  className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs font-mono uppercase outline-none focus:border-accent"
+                />
+                {appliedCoupon ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAppliedCoupon(null);
+                      setCouponInput("");
+                    }}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={applyingCoupon || !couponInput.trim()}
+                    onClick={handleApplyCoupon}
+                    className="rounded-lg bg-foreground px-3.5 py-2 text-xs font-semibold text-background hover:bg-accent disabled:opacity-50 cursor-pointer"
+                  >
+                    {applyingCoupon ? "..." : "Apply"}
+                  </button>
+                )}
+              </div>
+            </div>
 
             <div className="space-y-2">
               <span className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground">

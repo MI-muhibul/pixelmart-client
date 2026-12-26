@@ -17,6 +17,7 @@ export default function SellerProductsPage() {
   const [editPrice, setEditPrice] = useState("");
   const [editDiscountPrice, setEditDiscountPrice] = useState("");
   const [editShortDescription, setEditShortDescription] = useState("");
+  const [editUpdateNote, setEditUpdateNote] = useState("");
 
   async function loadMine() {
     try {
@@ -55,10 +56,12 @@ export default function SellerProductsPage() {
           price: parsedPrice,
           discountPrice: parsedDiscount,
           shortDescription: editShortDescription.trim(),
+          ...(editUpdateNote.trim() ? { updateNote: editUpdateNote.trim() } : {}),
         }),
       });
       toast.success("Product updated (major edits return to Pending for re-approval).");
       setEditing(null);
+      setEditUpdateNote("");
       await loadMine();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update product.");
@@ -135,6 +138,13 @@ export default function SellerProductsPage() {
             placeholder="Short description"
             value={editShortDescription}
             onChange={(e) => setEditShortDescription(e.target.value)}
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+          />
+          <input
+            type="text"
+            placeholder="Update note for buyers (optional)"
+            value={editUpdateNote}
+            onChange={(e) => setEditUpdateNote(e.target.value)}
             className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
           />
           <div className="flex gap-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Eye, X } from "lucide-react";
+import { Bell, Download, Eye, X } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell } from "@/components/DashboardShell";
 import { apiFetch, getStoredAuthToken } from "@/lib/api";
@@ -13,6 +13,10 @@ interface OrderItem {
   unitPrice: number;
   fileType: string;
   fileSize: string;
+  productUpdate?: {
+    note: string;
+    updatedAt: string;
+  };
 }
 
 interface OrderRecord {
@@ -176,6 +180,15 @@ export default function BuyerPurchasesPage() {
                   <p className="font-mono text-xs text-muted-foreground">
                     {item.fileType} · {item.fileSize} · {formatPrice(item.unitPrice)}
                   </p>
+                  {item.productUpdate && (
+                    <div className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs text-foreground">
+                      <Bell className="h-3.5 w-3.5 text-accent shrink-0" />
+                      <span>
+                        <strong className="text-accent">New Update:</strong> {item.productUpdate.note} (
+                        {new Date(item.productUpdate.updatedAt).toLocaleDateString()})
+                      </span>
+                    </div>
+                  )}
                 </div>
                 {selectedOrder.paymentStatus === "paid" && (
                   <button

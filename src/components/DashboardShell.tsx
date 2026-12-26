@@ -16,6 +16,7 @@ import {
   Package,
   PlusCircle,
   ShoppingBag,
+  Tag,
   TrendingUp,
   UserCheck,
   UserCog,
@@ -60,6 +61,7 @@ const ROLE_NAV: Record<UserRole, NavItem[]> = {
     { href: "/dashboard/admin/orders", label: "Order Management", icon: ClipboardList },
     { href: "/dashboard/admin/payments", label: "Payment Management", icon: CreditCard },
     { href: "/dashboard/admin/reviews", label: "Review Management", icon: MessageSquare },
+    { href: "/dashboard/admin/coupons", label: "Coupons", icon: Tag },
   ],
 };
 
