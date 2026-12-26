@@ -164,7 +164,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
 
   return (
     <ProtectedRoute allowedRoles={[role]}>
-      <div className="min-h-screen w-full bg-background flex">
+      <div className="min-h-screen w-full overflow-x-clip bg-background flex">
         {/* Desktop Sidebar */}
         <aside className="hidden lg:block w-64 shrink-0 border-r border-border bg-surface">
           <div className="sticky top-0 h-screen overflow-y-auto">{SidebarContent}</div>
@@ -184,7 +184,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
         )}
 
         {/* Main Column */}
-        <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 min-w-0 w-full flex flex-col">
           <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border bg-surface/95 px-4 sm:px-6 lg:px-8 backdrop-blur-sm">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -213,7 +213,7 @@ export function DashboardShell({ role, title, subtitle, children }: DashboardShe
             </Link>
           </header>
 
-          <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+          <main className="flex-1 min-w-0 w-full p-4 sm:p-6 lg:p-8">{children}</main>
         </div>
       </div>
     </ProtectedRoute>

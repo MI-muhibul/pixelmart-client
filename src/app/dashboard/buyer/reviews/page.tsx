@@ -106,6 +106,10 @@ export default function BuyerReviewsPage() {
   async function handleSave(e: FormEvent) {
     e.preventDefault();
     if (!editingId) return;
+    if (comment.trim().length < 5) {
+      toast.error("Comment must be at least 5 characters.");
+      return;
+    }
     try {
       await apiFetch(`/api/reviews/${editingId}`, {
         method: "PATCH",

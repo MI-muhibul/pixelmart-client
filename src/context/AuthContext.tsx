@@ -91,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
-  const isLoading = isPending || !bootstrapped || profileLoading;
+  const isLoading = isPending || !bootstrapped;
 
   const value = useMemo<AuthContextValue>(
     () => ({
