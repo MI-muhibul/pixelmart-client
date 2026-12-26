@@ -32,7 +32,7 @@ function ExploreContent() {
   const sellerId = searchParams.get("sellerId") ?? "";
   const sort = searchParams.get("sort") ?? "recent";
   const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
-  const limit = Math.min(24, Math.max(1, Number(searchParams.get("limit") ?? "12") || 12));
+  const limit = Math.min(50, Math.max(1, Number(searchParams.get("limit") ?? "20") || 20));
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -40,7 +40,7 @@ function ExploreContent() {
     total: 0,
     page: 1,
     totalPages: 1,
-    limit: 12,
+    limit: 20,
   });
   const [loading, setLoading] = useState(true);
 
@@ -145,6 +145,16 @@ function ExploreContent() {
             <option value="popular">Best Selling</option>
             <option value="price_asc">Price: Low to High</option>
             <option value="price_desc">Price: High to Low</option>
+          </select>
+          <select
+            aria-label="Products per page"
+            value={String(limit)}
+            onChange={(e) => updateParams({ limit: e.target.value })}
+            className="h-11 rounded-xl border border-border bg-surface px-3 text-sm font-medium text-foreground outline-none focus:border-accent cursor-pointer"
+          >
+            <option value="20">20 / page</option>
+            <option value="12">12 / page</option>
+            <option value="40">40 / page</option>
           </select>
         </div>
       </div>

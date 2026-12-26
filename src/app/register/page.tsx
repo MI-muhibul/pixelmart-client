@@ -27,38 +27,70 @@ export default function RegisterPage() {
   const hasLowercase = /[a-z]/.test(password);
   const isPasswordValid = hasMinLength && hasUppercase && hasLowercase;
 
+  async function resizeImageToDataUrl(file: File, maxSize = 256): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read selected image."));
+      reader.onload = () => {
+        const img = new window.Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas not supported."));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.8));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
   async function handleImgbbUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
-    if (!apiKey) {
-      toast.error("imgbb API key is not configured. Please paste a direct image URL instead.");
-      return;
-    }
 
     if (!file.type.startsWith("image/")) {
       toast.error("Please select a valid image file.");
       return;
     }
 
+    const apiKey = process.env.NEXT_PUBLIC_IMGBB_API_KEY;
     try {
       setUploadingImage(true);
-      const formData = new FormData();
-      formData.append("image", file);
-
-      const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
-        method: "POST",
-        body: formData,
-      });
-      const json = await res.json();
-      if (!res.ok || !json?.data?.url) {
-        throw new Error(json?.error?.message || "Image upload failed");
+      if (apiKey) {
+        try {
+          const formData = new FormData();
+          formData.append("image", file);
+          const res = await fetch(`https://api.imgbb.com/1/upload?key=${apiKey}`, {
+            method: "POST",
+            body: formData,
+          });
+          const json = await res.json();
+          if (res.ok && json?.data?.url) {
+            setImageUrl(json.data.url);
+            toast.success("Profile photo uploaded.");
+            return;
+          }
+        } catch {
+          // Fall back to compressed local data URL below.
+        }
       }
-      setImageUrl(json.data.url);
-      toast.success("Profile photo uploaded.");
+
+      const dataUrl = await resizeImageToDataUrl(file, 256);
+      setImageUrl(dataUrl);
+      toast.success("Profile photo ready.");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not upload image.");
+      toast.error(err instanceof Error ? err.message : "Could not process image.");
     } finally {
       setUploadingImage(false);
     }
@@ -192,20 +224,29 @@ export default function RegisterPage() {
                 />
               </div>
             ) : (
-              <label className="mt-1.5 flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 py-3 text-sm text-muted-foreground hover:border-accent transition-colors">
-                {uploadingImage ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                    <span>Uploading to imgbb...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="h-4 w-4" />
-                    <span>{imageUrl ? "Photo uploaded (click to replace)" : "Choose image file"}</span>
-                  </>
+              <div className="mt-1.5 flex items-center gap-3">
+                {imageUrl && (
+                  <img
+                    src={imageUrl}
+                    alt="Selected profile preview"
+                    className="h-11 w-11 shrink-0 rounded-full border border-border object-cover"
+                  />
                 )}
-                <input type="file" accept="image/*" onChange={handleImgbbUpload} className="hidden" />
-              </label>
+                <label className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-border bg-background px-4 py-3 text-sm text-muted-foreground hover:border-accent transition-colors">
+                  {uploadingImage ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin text-accent" />
+                      <span>Processing photo...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="h-4 w-4" />
+                      <span>{imageUrl ? "Photo ready (click to replace)" : "Choose image from device"}</span>
+                    </>
+                  )}
+                  <input type="file" accept="image/*" onChange={handleImgbbUpload} className="hidden" />
+                </label>
+              </div>
             )}
           </div>
 
