@@ -46,12 +46,10 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: session, isPending } = authClient.useSession();
   const [profile, setProfile] = useState<AuthenticatedUser | null>(null);
-  const [profileLoading, setProfileLoading] = useState<boolean>(false);
   const [bootstrapped, setBootstrapped] = useState<boolean>(false);
 
   const refreshUser = useCallback(async (): Promise<AuthenticatedUser | null> => {
     try {
-      setProfileLoading(true);
       const tokenRes = await authClient.token().catch(() => null);
       if (tokenRes?.data?.token) {
         setAuthToken(tokenRes.data.token);
@@ -66,7 +64,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setProfile(null);
       return null;
     } finally {
-      setProfileLoading(false);
       setBootstrapped(true);
     }
   }, []);
@@ -77,7 +74,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const hasStoredToken = Boolean(getStoredAuthToken());
     if (!session?.user && !hasStoredToken) {
       setProfile(null);
-      setProfileLoading(false);
       setBootstrapped(true);
       return;
     }
